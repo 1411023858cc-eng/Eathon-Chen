@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API测试</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #1a1f2e; color: white; }
+        .api-test { margin: 20px 0; padding: 15px; background: #0f1419; border-radius: 5px; }
+        .success { color: #2ecc71; }
+        .error { color: #e74c3c; }
+        pre { background: #0a0e17; padding: 10px; overflow: auto; max-height: 300px; }
+    </style>
+</head>
+<body>
+    <h1>MES平台 API测试</h1>
+    
+    <div class="api-test">
+        <h2>1. 实时数据 API</h2>
+        <button onclick="testRealtimeData()">测试 /api/realtime/data</button>
+        <div id="result-realtime"></div>
+    </div>
+    
+    <div class="api-test">
+        <h2>2. 良率趋势 API</h2>
+        <button onclick="testYieldTrend()">测试 /api/yield/trend</button>
+        <div id="result-yield"></div>
+    </div>
+    
+    <div class="api-test">
+        <h2>3. OEE趋势 API</h2>
+        <button onclick="testOEETrend()">测试 /api/oee/trend?device_id=1</button>
+        <div id="result-oee"></div>
+    </div>
+    
+    <div class="api-test">
+        <h2>4. 不良Pareto API</h2>
+        <button onclick="testDefectPareto()">测试 /api/defect/pareto</button>
+        <div id="result-defect"></div>
+    </div>
+    
+    <div class="api-test">
+        <h2>5. 设备状态 API</h2>
+        <button onclick="testDeviceStatus()">测试 /api/device/status?page=1&page_size=10</button>
+        <div id="result-device"></div>
+    </div>
+    
+    <div class="api-test">
+        <h2>6. SPC数据 API</h2>
+        <button onclick="testSPCData()">测试 /api/spc/data?product_id=1&process=voltage</button>
+        <div id="result-spc"></div>
+    </div>
+    
+    <script>
+        async function testAPI(url, resultId) {
+            const resultDiv = document.getElementById(resultId);
+            try {
+                resultDiv.innerHTML = '<p>加载中...</p>';
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.code === 200) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ 成功! Code: ${data.code}</p>
+                        <pre>${JSON.stringify(data.data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ 失败! Code: ${data.code}, Message: ${data.msg}</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <p class="error">❌ 错误: ${error.message}</p>
+                `;
+            }
+        }
+        
+        function testRealtimeData() {
+            testAPI('/api/realtime/data?limit=2', 'result-realtime');
+        }
+        
+        function testYieldTrend() {
+            testAPI('/api/yield/trend', 'result-yield');
+        }
+        
+        function testOEETrend() {
+            testAPI('/api/oee/trend?device_id=1', 'result-oee');
+        }
+        
+        function testDefectPareto() {
+            testAPI('/api/defect/pareto', 'result-defect');
+        }
+        
+        function testDeviceStatus() {
+            testAPI('/api/device/status?page=1&page_size=10', 'result-device');
+        }
+        
+        function testSPCData() {
+            testAPI('/api/spc/data?product_id=1&process=voltage', 'result-spc');
+        }
+        
+        // 自动测试所有API
+        window.addEventListener('load', () => {
+            console.log('自动测试所有API...');
+            testRealtimeData();
+            setTimeout(testYieldTrend, 500);
+            setTimeout(testOEETrend, 1000);
+            setTimeout(testDefectPareto, 1500);
+            setTimeout(testDeviceStatus, 2000);
+            setTimeout(testSPCData, 2500);
+        });
+    </script>
+</body>
+</html>

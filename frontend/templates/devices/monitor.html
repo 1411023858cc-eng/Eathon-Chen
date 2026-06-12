@@ -1,0 +1,585 @@
+{% extends 'base.html' %}
+
+{% block title %}MES生产监控平台 - 设备监控{% endblock %}
+
+{% block extra_css %}
+<style>
+/* 设备监控页面样式 */
+.device-monitor-container {
+    padding: 20px;
+    background: #0a0e17;
+    min-height: calc(100vh - 140px);
+}
+
+/* 筛选栏 */
+.filter-bar {
+    background: linear-gradient(135deg, #1a1f2e 0%, #0f1419 100%);
+    border: 1px solid #2a3f5f;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.filter-label {
+    color: #8b9dc3;
+    font-size: 12px;
+}
+
+.filter-select, .filter-input {
+    background: #0a0e17;
+    border: 1px solid #2a3f5f;
+    border-radius: 5px;
+    padding: 8px 12px;
+    color: #ffffff;
+    font-size: 14px;
+    min-width: 150px;
+}
+
+.filter-select:focus, .filter-input:focus {
+    outline: none;
+    border-color: #3498db;
+}
+
+.filter-button {
+    background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+    border: none;
+    border-radius: 5px;
+    padding: 8px 20px;
+    color: #ffffff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.filter-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(52, 152, 219, 0.3);
+}
+
+/* 统计摘要 */
+.stats-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-item {
+    background: #1a1f2e;
+    border: 1px solid #2a3f5f;
+    border-radius: 8px;
+    padding: 15px;
+    text-align: center;
+}
+
+.stat-value {
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.stat-label {
+    color: #8b9dc3;
+    font-size: 12px;
+}
+
+/* 设备网格 */
+.devices-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.device-detail-card {
+    background: linear-gradient(135deg, #1a1f2e 0%, #0f1419 100%);
+    border: 2px solid #2a3f5f;
+    border-radius: 10px;
+    padding: 20px;
+    transition: all 0.3s;
+    cursor: pointer;
+}
+
+.device-detail-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+}
+
+.device-detail-card.running {
+    border-color: #2ecc71;
+    box-shadow: 0 0 15px rgba(46, 204, 113, 0.3);
+}
+
+.device-detail-card.error {
+    border-color: #e74c3c;
+    box-shadow: 0 0 15px rgba(231, 76, 60, 0.5);
+    animation: pulse-error 2s infinite;
+}
+
+@keyframes pulse-error {
+    0%, 100% { box-shadow: 0 0 15px rgba(231, 76, 60, 0.5); }
+    50% { box-shadow: 0 0 25px rgba(231, 76, 60, 0.8); }
+}
+
+.device-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #2a3f5f;
+}
+
+.device-name {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.device-status-indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    animation: blink 2s infinite;
+}
+
+.device-status-indicator.running { background: #2ecc71; }
+.device-status-indicator.stopped { background: #95a5a6; }
+.device-status-indicator.error { background: #e74c3c; }
+.device-status-indicator.idle { background: #f39c12; }
+
+@keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.device-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.metric-item {
+    background: rgba(10, 14, 23, 0.5);
+    border-radius: 5px;
+    padding: 10px;
+}
+
+.metric-label {
+    color: #8b9dc3;
+    font-size: 11px;
+    margin-bottom: 5px;
+}
+
+.metric-value {
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.metric-value.good { color: #2ecc71; }
+.metric-value.warning { color: #f39c12; }
+.metric-value.bad { color: #e74c3c; }
+
+.device-footer {
+    margin-top: 15px;
+    padding-top: 10px;
+    border-top: 1px solid #2a3f5f;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.last-update {
+    color: #8b9dc3;
+    font-size: 11px;
+}
+
+.health-score {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.health-bar {
+    width: 60px;
+    height: 6px;
+    background: #2a3f5f;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.health-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.3s;
+}
+
+.health-fill.excellent { background: #2ecc71; }
+.health-fill.good { background: #3498db; }
+.health-fill.fair { background: #f39c12; }
+.health-fill.poor { background: #e74c3c; }
+
+/* 分页 */
+.pagination {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 30px;
+}
+
+.page-button {
+    background: #1a1f2e;
+    border: 1px solid #2a3f5f;
+    border-radius: 5px;
+    padding: 8px 15px;
+    color: #ffffff;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.page-button:hover:not(:disabled) {
+    background: #3498db;
+    border-color: #3498db;
+}
+
+.page-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.page-button.active {
+    background: #3498db;
+    border-color: #3498db;
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+    .devices-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .filter-bar {
+        flex-direction: column;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="device-monitor-container">
+    <!-- 筛选栏 -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label class="filter-label">状态筛选</label>
+            <select class="filter-select" id="status-filter">
+                <option value="">全部状态</option>
+                <option value="running">运行中</option>
+                <option value="stopped">停机</option>
+                <option value="error">异常</option>
+                <option value="idle">待机</option>
+            </select>
+        </div>
+        
+        <div class="filter-group">
+            <label class="filter-label">生产线</label>
+            <select class="filter-select" id="line-filter">
+                <option value="">全部产线</option>
+                <option value="1">生产线 1</option>
+                <option value="2">生产线 2</option>
+                <option value="3">生产线 3</option>
+            </select>
+        </div>
+        
+        <div class="filter-group">
+            <label class="filter-label">搜索设备</label>
+            <input type="text" class="filter-input" id="search-input" placeholder="输入设备编号...">
+        </div>
+        
+        <button class="filter-button" onclick="applyFilters()">应用筛选</button>
+        <button class="filter-button" onclick="resetFilters()" style="background: #95a5a6;">重置</button>
+    </div>
+
+    <!-- 统计摘要 -->
+    <div class="stats-summary">
+        <div class="stat-item">
+            <div class="stat-value" id="total-count">--</div>
+            <div class="stat-label">设备总数</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" style="color: #2ecc71;" id="running-count">--</div>
+            <div class="stat-label">运行中</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" style="color: #e74c3c;" id="error-count">--</div>
+            <div class="stat-label">异常</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" style="color: #3498db;" id="avg-oee-stat">--%</div>
+            <div class="stat-label">平均OEE</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" style="color: #2ecc71;" id="avg-yield-stat">--%</div>
+            <div class="stat-label">平均良率</div>
+        </div>
+    </div>
+
+    <!-- 设备卡片网格 -->
+    <div class="devices-grid" id="devices-container">
+        <!-- 设备卡片将通过JavaScript动态生成 -->
+    </div>
+
+    <!-- 分页 -->
+    <div class="pagination" id="pagination">
+        <!-- 分页按钮将通过JavaScript动态生成 -->
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ========== 全局变量 ==========
+let currentPage = 1;
+let pageSize = 20;
+let totalPages = 1;
+let allDevices = [];
+let wsClient = null;
+
+// ========== 加载设备数据 ==========
+async function loadDevices(page = 1, filters = {}) {
+    try {
+        let url = `/api/device/status?page=${page}&page_size=${pageSize}`;
+        
+        if (filters.status) {
+            url += `&status=${filters.status}`;
+        }
+        if (filters.line_id) {
+            url += `&line_id=${filters.line_id}`;
+        }
+        
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        if (data.code === 200) {
+            allDevices = data.data.results;
+            totalPages = data.data.total_pages;
+            currentPage = data.data.page;
+            
+            updateStats(data.data.results);
+            renderDevices(data.data.results);
+            renderPagination(data.data);
+        }
+    } catch (error) {
+        console.error('加载设备数据失败:', error);
+    }
+}
+
+// ========== 更新统计信息 ==========
+function updateStats(devices) {
+    const total = devices.length;
+    const running = devices.filter(d => d.status === 'running').length;
+    const error = devices.filter(d => d.status === 'error').length;
+    
+    const avgOEE = devices.reduce((sum, d) => sum + (d.oee_avg || 0), 0) / total;
+    const avgYield = devices.reduce((sum, d) => sum + (d.yield_avg || 0), 0) / total;
+    
+    document.getElementById('total-count').textContent = total;
+    document.getElementById('running-count').textContent = running;
+    document.getElementById('error-count').textContent = error;
+    document.getElementById('avg-oee-stat').textContent = avgOEE.toFixed(1) + '%';
+    document.getElementById('avg-yield-stat').textContent = avgYield.toFixed(1) + '%';
+}
+
+// ========== 渲染设备卡片 ==========
+function renderDevices(devices) {
+    const container = document.getElementById('devices-container');
+    container.innerHTML = '';
+    
+    devices.forEach(device => {
+        const card = createDeviceCard(device);
+        container.appendChild(card);
+    });
+}
+
+function createDeviceCard(device) {
+    const card = document.createElement('div');
+    card.className = `device-detail-card ${device.status}`;
+    
+    const statusText = {
+        running: '运行中',
+        stopped: '停机',
+        error: '异常',
+        idle: '待机',
+        maintenance: '维护中',
+        setup: '换型中'
+    };
+    
+    // 计算健康度等级
+    let healthClass = 'poor';
+    if (device.health_score >= 90) healthClass = 'excellent';
+    else if (device.health_score >= 80) healthClass = 'good';
+    else if (device.health_score >= 70) healthClass = 'fair';
+    
+    // OEE颜色
+    let oeeClass = 'bad';
+    if (device.oee_avg >= 85) oeeClass = 'good';
+    else if (device.oee_avg >= 75) oeeClass = 'warning';
+    
+    // 良率颜色
+    let yieldClass = 'bad';
+    if (device.yield_avg >= 95) yieldClass = 'good';
+    else if (device.yield_avg >= 90) yieldClass = 'warning';
+    
+    const lastUpdate = device.last_update ? new Date(device.last_update).toLocaleString('zh-CN') : '--';
+    
+    card.innerHTML = `
+        <div class="device-header">
+            <div class="device-name">${device.device_code}</div>
+            <div class="device-status-indicator ${device.status}"></div>
+        </div>
+        
+        <div style="color: #8b9dc3; font-size: 13px; margin-bottom: 10px;">
+            ${device.device_name}
+        </div>
+        
+        <span class="status-badge ${device.status}">${statusText[device.status]}</span>
+        
+        <div class="device-metrics">
+            <div class="metric-item">
+                <div class="metric-label">OEE</div>
+                <div class="metric-value ${oeeClass}">${device.oee_avg ? device.oee_avg.toFixed(1) + '%' : '--'}</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-label">良率</div>
+                <div class="metric-value ${yieldClass}">${device.yield_avg ? device.yield_avg.toFixed(1) + '%' : '--'}</div>
+            </div>
+        </div>
+        
+        <div class="device-footer">
+            <div class="last-update">更新: ${lastUpdate}</div>
+            <div class="health-score">
+                <span style="color: #8b9dc3; font-size: 11px;">健康度</span>
+                <div class="health-bar">
+                    <div class="health-fill ${healthClass}" style="width: ${device.health_score || 0}%"></div>
+                </div>
+                <span style="color: #ffffff; font-size: 12px;">${device.health_score ? device.health_score.toFixed(0) : '--'}</span>
+            </div>
+        </div>
+    `;
+    
+    // 点击卡片查看详情
+    card.addEventListener('click', () => {
+        showDeviceDetail(device);
+    });
+    
+    return card;
+}
+
+// ========== 渲染分页 ==========
+function renderPagination(paginationData) {
+    const container = document.getElementById('pagination');
+    container.innerHTML = '';
+    
+    // 上一页
+    const prevButton = document.createElement('button');
+    prevButton.className = 'page-button';
+    prevButton.textContent = '上一页';
+    prevButton.disabled = !paginationData.has_previous;
+    prevButton.onclick = () => loadDevices(currentPage - 1);
+    container.appendChild(prevButton);
+    
+    // 页码
+    for (let i = 1; i <= Math.min(paginationData.total_pages, 10); i++) {
+        const pageButton = document.createElement('button');
+        pageButton.className = `page-button ${i === paginationData.page ? 'active' : ''}`;
+        pageButton.textContent = i;
+        pageButton.onclick = () => loadDevices(i);
+        container.appendChild(pageButton);
+    }
+    
+    // 下一页
+    const nextButton = document.createElement('button');
+    nextButton.className = 'page-button';
+    nextButton.textContent = '下一页';
+    nextButton.disabled = !paginationData.has_next;
+    nextButton.onclick = () => loadDevices(currentPage + 1);
+    container.appendChild(nextButton);
+}
+
+// ========== 筛选功能 ==========
+function applyFilters() {
+    const status = document.getElementById('status-filter').value;
+    const lineId = document.getElementById('line-filter').value;
+    
+    loadDevices(1, { status, line_id: lineId });
+}
+
+function resetFilters() {
+    document.getElementById('status-filter').value = '';
+    document.getElementById('line-filter').value = '';
+    document.getElementById('search-input').value = '';
+    
+    loadDevices(1);
+}
+
+// ========== 显示设备详情 ==========
+function showDeviceDetail(device) {
+    alert(`设备详情:\n\n编号: ${device.device_code}\n名称: ${device.device_name}\n状态: ${device.status}\nOEE: ${device.oee_avg}%\n良率: ${device.yield_avg}%\n健康度: ${device.health_score}`);
+    // TODO: 可以改为弹出模态框显示更详细信息
+}
+
+// ========== WebSocket实时更新 ==========
+function connectWebSocket() {
+    wsClient = new WebSocket('ws://' + window.location.host + '/ws/realtime/general/');
+    
+    wsClient.onopen = () => {
+        console.log('✓ WebSocket连接成功');
+    };
+    
+    wsClient.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        
+        if (data.type === 'realtime_data' && data.data && data.data.stats) {
+            // 可以在这里更新特定设备的状态
+            console.log('收到实时数据:', data.data);
+        }
+    };
+    
+    wsClient.onclose = () => {
+        console.log('✗ WebSocket连接关闭');
+    };
+}
+
+// ========== 页面初始化 ==========
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('设备监控页面初始化...');
+    
+    // 加载设备数据
+    loadDevices(1);
+    
+    // 连接WebSocket
+    connectWebSocket();
+    
+    // 每10秒刷新一次
+    setInterval(() => loadDevices(currentPage), 10000);
+});
+
+// 页面卸载时断开WebSocket
+window.addEventListener('beforeunload', function() {
+    if (wsClient) {
+        wsClient.close();
+    }
+});
+</script>
+{% endblock %}

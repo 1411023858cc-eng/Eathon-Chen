@@ -1,0 +1,40 @@
+version: '3.8'
+
+# MES平台 WebSocket + Redis 部署配置
+# 
+# 用法:
+#   docker-compose up -d redis    # 启动Redis
+#   docker-compose logs -f redis  # 查看Redis日志
+#   docker-compose down           # 停止并删除容器
+
+services:
+  # Redis服务 - 作为Channels的Layer Backend
+  redis:
+    image: redis:7-alpine
+    container_name: mes-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --loglevel notice
+    restart: unless-stopped
+    networks:
+      - mes-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  redis_data:
+    driver: local
+
+networks:
+  mes-network:
+    driver: bridge

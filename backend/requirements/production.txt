@@ -1,0 +1,10 @@
+-r base.txt
+
+# 生产环境优化
+psycopg2-binary==2.9.9
+
+# 监控
+sentry-sdk==1.38.0
+
+# 性能
+whitenoise==6.6.0

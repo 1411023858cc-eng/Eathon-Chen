@@ -1,0 +1,595 @@
+{% extends 'base.html' %}
+
+{% block title %}MES生产监控平台 - 实时监控{% endblock %}
+
+{% block extra_css %}
+<style>
+.realtime-container {
+    padding: 20px;
+    background: #0a0e17;
+    min-height: calc(100vh - 140px);
+}
+
+/* 实时状态栏 */
+.status-bar {
+    background: linear-gradient(135deg, #1a1f2e 0%, #0f1419 100%);
+    border: 1px solid #2a3f5f;
+    border-radius: 10px;
+    padding: 15px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.connection-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.status-indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+.status-indicator.connected { background: #2ecc71; }
+.status-indicator.disconnected { background: #e74c3c; }
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.status-text {
+    color: #ffffff;
+    font-size: 14px;
+}
+
+.last-update {
+    color: #8b9dc3;
+    font-size: 12px;
+}
+
+/* KPI卡片 */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.kpi-card {
+    background: linear-gradient(135deg, #1a1f2e 0%, #0f1419 100%);
+    border: 1px solid #2a3f5f;
+    border-radius: 10px;
+    padding: 20px;
+    transition: all 0.3s;
+}
+
+.kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+}
+
+.kpi-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.kpi-title {
+    color: #8b9dc3;
+    font-size: 14px;
+}
+
+.kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.kpi-value {
+    color: #ffffff;
+    font-size: 32px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.kpi-change {
+    font-size: 12px;
+}
+
+.kpi-change.positive { color: #2ecc71; }
+.kpi-change.negative { color: #e74c3c; }
+
+/* 实时图表 */
+.charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.chart-card {
+    background: linear-gradient(135deg, #1a1f2e 0%, #0f1419 100%);
+    border: 1px solid #2a3f5f;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.chart-title {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+.chart-container {
+    width: 100%;
+    height: 350px;
+}
+
+/* 告警列表 */
+.alerts-panel {
+    background: linear-gradient(135deg, #1a1f2e 0%, #0f1419 100%);
+    border: 1px solid #2a3f5f;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.alerts-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.alerts-title {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.alert-count {
+    background: #e74c3c;
+    color: #ffffff;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+}
+
+.alert-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.alert-item {
+    background: rgba(10, 14, 23, 0.5);
+    border-left: 4px solid #e74c3c;
+    border-radius: 5px;
+    padding: 12px;
+    margin-bottom: 10px;
+    transition: all 0.3s;
+}
+
+.alert-item:hover {
+    background: rgba(231, 76, 60, 0.1);
+}
+
+.alert-item.warning { border-left-color: #f39c12; }
+.alert-item.info { border-left-color: #3498db; }
+
+.alert-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.alert-level {
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.alert-level.critical { background: rgba(231, 76, 60, 0.2); color: #e74c3c; }
+.alert-level.warning { background: rgba(243, 156, 18, 0.2); color: #f39c12; }
+.alert-level.info { background: rgba(52, 152, 219, 0.2); color: #3498db; }
+
+.alert-time {
+    color: #8b9dc3;
+    font-size: 11px;
+}
+
+.alert-message {
+    color: #ffffff;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+@media (max-width: 1200px) {
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="realtime-container">
+    <!-- 状态栏 -->
+    <div class="status-bar">
+        <div class="connection-status">
+            <div class="status-indicator disconnected" id="ws-status"></div>
+            <span class="status-text" id="ws-text">未连接</span>
+        </div>
+        <div class="last-update" id="last-update">最后更新: --</div>
+    </div>
+
+    <!-- KPI卡片 -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">实时OEE</span>
+                <div class="kpi-icon" style="background: rgba(52, 152, 219, 0.2); color: #3498db;">⚙️</div>
+            </div>
+            <div class="kpi-value" id="realtime-oee">--%</div>
+            <div class="kpi-change positive" id="oee-trend">↑ 较上小时 +1.2%</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">实时良率</span>
+                <div class="kpi-icon" style="background: rgba(46, 204, 113, 0.2); color: #2ecc71;">✓</div>
+            </div>
+            <div class="kpi-value" id="realtime-yield">--%</div>
+            <div class="kpi-change positive" id="yield-trend">↑ 较上小时 +0.5%</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">运行设备</span>
+                <div class="kpi-icon" style="background: rgba(155, 89, 182, 0.2); color: #9b59b6;">📊</div>
+            </div>
+            <div class="kpi-value" id="running-count">--/120</div>
+            <div class="kpi-change" id="online-rate">在线率: --%</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">今日产量</span>
+                <div class="kpi-icon" style="background: rgba(243, 156, 18, 0.2); color: #f39c12;">📦</div>
+            </div>
+            <div class="kpi-value" id="today-output">--</div>
+            <div class="kpi-change positive" id="output-trend">↑ 较昨日 +8.3%</div>
+        </div>
+    </div>
+
+    <!-- 实时图表 -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <div class="chart-title">实时OEE趋势</div>
+            <div id="realtime-oee-chart" class="chart-container"></div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-title">实时良率趋势</div>
+            <div id="realtime-yield-chart" class="chart-container"></div>
+        </div>
+    </div>
+
+    <!-- 告警面板 -->
+    <div class="alerts-panel">
+        <div class="alerts-header">
+            <div class="alerts-title">实时告警</div>
+            <span class="alert-count" id="alert-count">0</span>
+        </div>
+        <div class="alert-list" id="alert-list">
+            <!-- 告警项将通过JavaScript动态生成 -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let wsClient = null;
+let oeeChart = null;
+let yieldChart = null;
+let alerts = [];
+let oeeData = [];
+let yieldData = [];
+
+// ========== 初始化图表 ==========
+function initCharts() {
+    oeeChart = echarts.init(document.getElementById('realtime-oee-chart'));
+    yieldChart = echarts.init(document.getElementById('realtime-yield-chart'));
+    
+    const commonOption = {
+        tooltip: {
+            trigger: 'axis',
+            backgroundColor: 'rgba(26, 31, 46, 0.9)',
+            borderColor: '#2a3f5f',
+            textStyle: { color: '#ffffff' }
+        },
+        grid: {
+            left: '3%',
+            right: '4%',
+            bottom: '3%',
+            containLabel: true
+        },
+        xAxis: {
+            type: 'category',
+            data: [],
+            axisLine: { lineStyle: { color: '#2a3f5f' } },
+            axisLabel: { color: '#8b9dc3' }
+        },
+        yAxis: {
+            type: 'value',
+            axisLine: { lineStyle: { color: '#2a3f5f' } },
+            axisLabel: { color: '#8b9dc3' },
+            splitLine: { lineStyle: { color: '#1a1f2e' } }
+        },
+        series: [{
+            type: 'line',
+            smooth: true,
+            data: [],
+            lineStyle: { width: 3 },
+            areaStyle: {}
+        }]
+    };
+    
+    oeeChart.setOption({
+        ...commonOption,
+        yAxis: { ...commonOption.yAxis, name: 'OEE (%)', max: 100 },
+        series: [{
+            ...commonOption.series[0],
+            name: 'OEE',
+            lineStyle: { color: '#3498db' },
+            areaStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: 'rgba(52, 152, 219, 0.3)' },
+                    { offset: 1, color: 'rgba(52, 152, 219, 0.05)' }
+                ])
+            }
+        }]
+    });
+    
+    yieldChart.setOption({
+        ...commonOption,
+        yAxis: { ...commonOption.yAxis, name: '良率 (%)', min: 90, max: 100 },
+        series: [{
+            ...commonOption.series[0],
+            name: '良率',
+            lineStyle: { color: '#2ecc71' },
+            areaStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: 'rgba(46, 204, 113, 0.3)' },
+                    { offset: 1, color: 'rgba(46, 204, 113, 0.05)' }
+                ])
+            }
+        }]
+    });
+}
+
+// ========== WebSocket连接 ==========
+function connectWebSocket() {
+    const wsUrl = 'ws://' + window.location.host + '/ws/realtime/general/';
+    wsClient = new WebSocket(wsUrl);
+    
+    wsClient.onopen = () => {
+        console.log('✓ WebSocket连接成功');
+        updateConnectionStatus(true);
+        
+        // 订阅数据
+        wsClient.send(JSON.stringify({
+            type: 'subscribe_line',
+            line_id: 1
+        }));
+    };
+    
+    wsClient.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        handleWebSocketMessage(data);
+    };
+    
+    wsClient.onclose = () => {
+        console.log('✗ WebSocket连接关闭');
+        updateConnectionStatus(false);
+        attemptReconnect();
+    };
+    
+    wsClient.onerror = (error) => {
+        console.error('WebSocket错误:', error);
+    };
+}
+
+function updateConnectionStatus(connected) {
+    const indicator = document.getElementById('ws-status');
+    const text = document.getElementById('ws-text');
+    
+    if (connected) {
+        indicator.className = 'status-indicator connected';
+        text.textContent = '已连接';
+    } else {
+        indicator.className = 'status-indicator disconnected';
+        text.textContent = '未连接';
+    }
+}
+
+function attemptReconnect() {
+    setTimeout(() => {
+        console.log('尝试重新连接...');
+        connectWebSocket();
+    }, 3000);
+}
+
+// ========== 处理WebSocket消息 ==========
+function handleWebSocketMessage(data) {
+    console.log('收到消息:', data.type);
+    
+    if (data.type === 'realtime_data') {
+        updateRealtimeMetrics(data.data);
+    } else if (data.type === 'oee_update') {
+        updateOEE(data);
+    } else if (data.type === 'yield_update') {
+        updateYield(data);
+    } else if (data.type === 'alert') {
+        addAlert(data);
+    }
+    
+    // 更新时间
+    document.getElementById('last-update').textContent = 
+        '最后更新: ' + new Date().toLocaleTimeString('zh-CN');
+}
+
+function updateRealtimeMetrics(data) {
+    if (!data || !data.stats) return;
+    
+    const stats = data.stats;
+    
+    // 更新KPI
+    if (stats.avg_oee) {
+        document.getElementById('realtime-oee').textContent = stats.avg_oee.toFixed(1) + '%';
+        
+        // 添加到图表
+        const now = new Date().toLocaleTimeString('zh-CN');
+        oeeData.push({ time: now, value: stats.avg_oee });
+        if (oeeData.length > 20) oeeData.shift();
+        
+        oeeChart.setOption({
+            xAxis: { data: oeeData.map(d => d.time) },
+            series: [{ data: oeeData.map(d => d.value) }]
+        });
+    }
+    
+    if (stats.running_devices !== undefined && stats.total_devices) {
+        document.getElementById('running-count').textContent = 
+            `${stats.running_devices}/${stats.total_devices}`;
+        
+        const onlineRate = ((stats.running_devices / stats.total_devices) * 100).toFixed(1);
+        document.getElementById('online-rate').textContent = `在线率: ${onlineRate}%`;
+    }
+}
+
+function updateOEE(data) {
+    if (!data.oee) return;
+    
+    document.getElementById('realtime-oee').textContent = data.oee.toFixed(1) + '%';
+    
+    const now = new Date().toLocaleTimeString('zh-CN');
+    oeeData.push({ time: now, value: data.oee });
+    if (oeeData.length > 20) oeeData.shift();
+    
+    oeeChart.setOption({
+        xAxis: { data: oeeData.map(d => d.time) },
+        series: [{ data: oeeData.map(d => d.value) }]
+    });
+}
+
+function updateYield(data) {
+    if (!data.yield_rate) return;
+    
+    document.getElementById('realtime-yield').textContent = data.yield_rate.toFixed(1) + '%';
+    
+    const now = new Date().toLocaleTimeString('zh-CN');
+    yieldData.push({ time: now, value: data.yield_rate });
+    if (yieldData.length > 20) yieldData.shift();
+    
+    yieldChart.setOption({
+        xAxis: { data: yieldData.map(d => d.time) },
+        series: [{ data: yieldData.map(d => d.value) }]
+    });
+}
+
+// ========== 告警管理 ==========
+function addAlert(alertData) {
+    alerts.unshift(alertData);
+    if (alerts.length > 50) alerts.pop();
+    
+    renderAlerts();
+    
+    // 浏览器通知
+    if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(`MES告警 [${alertData.level}]`, {
+            body: alertData.message,
+            icon: '/static/images/alert.png'
+        });
+    }
+}
+
+function renderAlerts() {
+    const container = document.getElementById('alert-list');
+    const countElement = document.getElementById('alert-count');
+    
+    countElement.textContent = alerts.length;
+    container.innerHTML = '';
+    
+    alerts.slice(0, 10).forEach(alert => {
+        const item = document.createElement('div');
+        item.className = `alert-item ${alert.level}`;
+        
+        const time = new Date(alert.timestamp).toLocaleString('zh-CN');
+        
+        item.innerHTML = `
+            <div class="alert-header">
+                <span class="alert-level ${alert.level}">${alert.level.toUpperCase()}</span>
+                <span class="alert-time">${time}</span>
+            </div>
+            <div class="alert-message">${alert.message}</div>
+        `;
+        
+        container.appendChild(item);
+    });
+}
+
+// ========== 加载历史数据 ==========
+async function loadHistoricalData() {
+    try {
+        const response = await fetch('/api/yield/trend?start_date=' + getToday());
+        const data = await response.json();
+        
+        if (data.code === 200 && data.data.trend.length > 0) {
+            const today = data.data.trend[data.data.trend.length - 1];
+            document.getElementById('realtime-yield').textContent = today.avg_yield.toFixed(1) + '%';
+            document.getElementById('today-output').textContent = today.total_count;
+        }
+    } catch (error) {
+        console.error('加载历史数据失败:', error);
+    }
+}
+
+function getToday() {
+    return new Date().toISOString().split('T')[0];
+}
+
+// ========== 页面初始化 ==========
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('实时监控页面初始化...');
+    
+    initCharts();
+    loadHistoricalData();
+    connectWebSocket();
+    
+    // 请求通知权限
+    if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+    }
+});
+
+window.addEventListener('beforeunload', function() {
+    if (wsClient) {
+        wsClient.close();
+    }
+});
+</script>
+{% endblock %}

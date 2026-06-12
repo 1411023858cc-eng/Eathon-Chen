@@ -1,0 +1,845 @@
+{% extends 'base.html' %}
+
+{% block title %}MES生产监控平台 - 总览Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Dashboard专用样式 */
+.dashboard-container {
+    padding: 20px;
+    background: #0a0e17;
+    min-height: calc(100vh - 140px);
+}
+
+/* KPI卡片网格 */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.kpi-card {
+    background: linear-gradient(135deg, #1a1f2e 0%, #0f1419 100%);
+    border: 1px solid #2a3f5f;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.kpi-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 12px rgba(0, 0, 0, 0.5);
+}
+
+.kpi-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.kpi-title {
+    color: #8b9dc3;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.kpi-icon.oee { background: rgba(52, 152, 219, 0.2); color: #3498db; }
+.kpi-icon.yield { background: rgba(46, 204, 113, 0.2); color: #2ecc71; }
+.kpi-icon.devices { background: rgba(155, 89, 182, 0.2); color: #9b59b6; }
+.kpi-icon.defects { background: rgba(231, 76, 60, 0.2); color: #e74c3c; }
+
+.kpi-value {
+    color: #ffffff;
+    font-size: 36px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.kpi-change {
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.kpi-change.positive { color: #2ecc71; }
+.kpi-change.negative { color: #e74c3c; }
+
+/* 图表容器 */
+.charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.chart-card {
+    background: linear-gradient(135deg, #1a1f2e 0%, #0f1419 100%);
+    border: 1px solid #2a3f5f;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.chart-title {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.chart-subtitle {
+    color: #8b9dc3;
+    font-size: 12px;
+}
+
+.chart-container {
+    width: 100%;
+    height: 350px;
+}
+
+/* 设备状态卡片 */
+.device-status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.device-card {
+    background: #1a1f2e;
+    border: 2px solid #2a3f5f;
+    border-radius: 8px;
+    padding: 15px;
+    transition: all 0.3s;
+}
+
+.device-card.running {
+    border-color: #2ecc71;
+    box-shadow: 0 0 10px rgba(46, 204, 113, 0.3);
+}
+
+.device-card.stopped {
+    border-color: #95a5a6;
+}
+
+.device-card.error {
+    border-color: #e74c3c;
+    box-shadow: 0 0 10px rgba(231, 76, 60, 0.5);
+    animation: pulse-red 2s infinite;
+}
+
+@keyframes pulse-red {
+    0%, 100% { box-shadow: 0 0 10px rgba(231, 76, 60, 0.5); }
+    50% { box-shadow: 0 0 20px rgba(231, 76, 60, 0.8); }
+}
+
+.device-code {
+    color: #ffffff;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.device-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.device-oee {
+    color: #3498db;
+    font-size: 14px;
+}
+
+.device-yield {
+    color: #2ecc71;
+    font-size: 14px;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-badge.running { background: rgba(46, 204, 113, 0.2); color: #2ecc71; }
+.status-badge.stopped { background: rgba(149, 165, 166, 0.2); color: #95a5a6; }
+.status-badge.error { background: rgba(231, 76, 60, 0.2); color: #e74c3c; }
+
+/* 响应式 */
+@media (max-width: 1200px) {
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .device-status-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- KPI指标卡片 -->
+    <div class="kpi-grid">
+        <!-- OEE卡片 -->
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">平均OEE</span>
+                <div class="kpi-icon oee">⚙️</div>
+            </div>
+            <div class="kpi-value" id="avg-oee">--%</div>
+            <div class="kpi-change positive" id="oee-change">
+                <span>↑</span>
+                <span>较昨日 +2.5%</span>
+            </div>
+        </div>
+
+        <!-- 良率卡片 -->
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">平均良率</span>
+                <div class="kpi-icon yield">✓</div>
+            </div>
+            <div class="kpi-value" id="avg-yield">--%</div>
+            <div class="kpi-change positive" id="yield-change">
+                <span>↑</span>
+                <span>较昨日 +1.2%</span>
+            </div>
+        </div>
+
+        <!-- 设备卡片 -->
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">运行设备</span>
+                <div class="kpi-icon devices">📊</div>
+            </div>
+            <div class="kpi-value" id="running-devices">--/120</div>
+            <div class="kpi-change" id="devices-change">
+                <span style="color: #8b9dc3;">在线率</span>
+                <span id="online-rate">--%</span>
+            </div>
+        </div>
+
+        <!-- 不良卡片 -->
+        <div class="kpi-card">
+            <div class="kpi-header">
+                <span class="kpi-title">今日不良数</span>
+                <div class="kpi-icon defects">⚠️</div>
+            </div>
+            <div class="kpi-value" id="total-defects">--</div>
+            <div class="kpi-change negative" id="defects-change">
+                <span>↓</span>
+                <span>较昨日 -5.3%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="charts-grid">
+        <!-- 良率趋势图 -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">良率趋势</div>
+                    <div class="chart-subtitle">最近7天</div>
+                </div>
+            </div>
+            <div id="yield-trend-chart" class="chart-container"></div>
+        </div>
+
+        <!-- OEE趋势图 -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">OEE趋势</div>
+                    <div class="chart-subtitle">最近7天</div>
+                </div>
+            </div>
+            <div id="oee-trend-chart" class="chart-container"></div>
+        </div>
+
+        <!-- 不良Pareto图 -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">不良类型分析</div>
+                    <div class="chart-subtitle">Pareto帕累托图</div>
+                </div>
+            </div>
+            <div id="defect-pareto-chart" class="chart-container"></div>
+        </div>
+
+        <!-- 设备状态分布 -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">设备状态分布</div>
+                    <div class="chart-subtitle">实时状态</div>
+                </div>
+            </div>
+            <div id="device-status-chart" class="chart-container"></div>
+        </div>
+    </div>
+
+    <!-- 设备状态卡片 -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <div>
+                <div class="chart-title">设备实时监控</div>
+                <div class="chart-subtitle">点击卡片查看详情</div>
+            </div>
+        </div>
+        <div class="device-status-grid" id="device-cards">
+            <!-- 设备卡片将通过JavaScript动态生成 -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ========== 全局变量 ==========
+let wsClient = null;
+let yieldTrendChart = null;
+let oeeTrendChart = null;
+let defectParetoChart = null;
+let deviceStatusChart = null;
+
+// ========== 初始化图表 ==========
+function initCharts() {
+    // 良率趋势图
+    yieldTrendChart = echarts.init(document.getElementById('yield-trend-chart'));
+    yieldTrendChart.setOption(getYieldTrendOption());
+
+    // OEE趋势图
+    oeeTrendChart = echarts.init(document.getElementById('oee-trend-chart'));
+    oeeTrendChart.setOption(getOEETrendOption());
+
+    // 不良Pareto图
+    defectParetoChart = echarts.init(document.getElementById('defect-pareto-chart'));
+    defectParetoChart.setOption(getDefectParetoOption());
+
+    // 设备状态饼图
+    deviceStatusChart = echarts.init(document.getElementById('device-status-chart'));
+    deviceStatusChart.setOption(getDeviceStatusOption());
+
+    // 响应式
+    window.addEventListener('resize', () => {
+        yieldTrendChart.resize();
+        oeeTrendChart.resize();
+        defectParetoChart.resize();
+        deviceStatusChart.resize();
+    });
+}
+
+// ========== ECharts配置选项 ==========
+function getYieldTrendOption() {
+    return {
+        tooltip: {
+            trigger: 'axis',
+            backgroundColor: 'rgba(26, 31, 46, 0.9)',
+            borderColor: '#2a3f5f',
+            textStyle: { color: '#ffffff' }
+        },
+        grid: {
+            left: '3%',
+            right: '4%',
+            bottom: '3%',
+            containLabel: true
+        },
+        xAxis: {
+            type: 'category',
+            data: [],
+            axisLine: { lineStyle: { color: '#2a3f5f' } },
+            axisLabel: { color: '#8b9dc3' }
+        },
+        yAxis: {
+            type: 'value',
+            name: '良率 (%)',
+            min: 90,
+            max: 100,
+            axisLine: { lineStyle: { color: '#2a3f5f' } },
+            axisLabel: { color: '#8b9dc3' },
+            splitLine: { lineStyle: { color: '#1a1f2e' } }
+        },
+        series: [{
+            name: '良率',
+            type: 'line',
+            smooth: true,
+            data: [],
+            lineStyle: { color: '#2ecc71', width: 3 },
+            areaStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: 'rgba(46, 204, 113, 0.3)' },
+                    { offset: 1, color: 'rgba(46, 204, 113, 0.05)' }
+                ])
+            },
+            markLine: {
+                data: [{ yAxis: 95, label: { formatter: '目标: 95%' } }],
+                lineStyle: { color: '#e74c3c', type: 'dashed' }
+            }
+        }]
+    };
+}
+
+function getOEETrendOption() {
+    return {
+        tooltip: {
+            trigger: 'axis',
+            backgroundColor: 'rgba(26, 31, 46, 0.9)',
+            borderColor: '#2a3f5f',
+            textStyle: { color: '#ffffff' }
+        },
+        grid: {
+            left: '3%',
+            right: '4%',
+            bottom: '3%',
+            containLabel: true
+        },
+        xAxis: {
+            type: 'category',
+            data: [],
+            axisLine: { lineStyle: { color: '#2a3f5f' } },
+            axisLabel: { color: '#8b9dc3' }
+        },
+        yAxis: {
+            type: 'value',
+            name: 'OEE (%)',
+            min: 0,
+            max: 100,
+            axisLine: { lineStyle: { color: '#2a3f5f' } },
+            axisLabel: { color: '#8b9dc3' },
+            splitLine: { lineStyle: { color: '#1a1f2e' } }
+        },
+        series: [{
+            name: 'OEE',
+            type: 'bar',
+            data: [],
+            itemStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: '#3498db' },
+                    { offset: 1, color: '#2980b9' }
+                ])
+            },
+            markLine: {
+                data: [{ yAxis: 85, label: { formatter: '目标: 85%' } }],
+                lineStyle: { color: '#e74c3c', type: 'dashed' }
+            }
+        }]
+    };
+}
+
+function getDefectParetoOption() {
+    return {
+        tooltip: {
+            trigger: 'axis',
+            backgroundColor: 'rgba(26, 31, 46, 0.9)',
+            borderColor: '#2a3f5f',
+            textStyle: { color: '#ffffff' }
+        },
+        legend: {
+            data: ['不良数量', '累积占比'],
+            textStyle: { color: '#8b9dc3' }
+        },
+        grid: {
+            left: '3%',
+            right: '4%',
+            bottom: '3%',
+            containLabel: true
+        },
+        xAxis: {
+            type: 'category',
+            data: [],
+            axisLine: { lineStyle: { color: '#2a3f5f' } },
+            axisLabel: { color: '#8b9dc3', rotate: 45 }
+        },
+        yAxis: [
+            {
+                type: 'value',
+                name: '不良数量',
+                axisLine: { lineStyle: { color: '#2a3f5f' } },
+                axisLabel: { color: '#8b9dc3' },
+                splitLine: { lineStyle: { color: '#1a1f2e' } }
+            },
+            {
+                type: 'value',
+                name: '累积占比 (%)',
+                min: 0,
+                max: 100,
+                axisLine: { lineStyle: { color: '#2a3f5f' } },
+                axisLabel: { color: '#8b9dc3', formatter: '{value}%' },
+                splitLine: { show: false }
+            }
+        ],
+        series: [
+            {
+                name: '不良数量',
+                type: 'bar',
+                data: [],
+                itemStyle: { color: '#e74c3c' }
+            },
+            {
+                name: '累积占比',
+                type: 'line',
+                yAxisIndex: 1,
+                data: [],
+                smooth: true,
+                lineStyle: { color: '#f39c12', width: 3 },
+                markLine: {
+                    data: [{ yAxis: 80, label: { formatter: '80%' } }],
+                    lineStyle: { color: '#e74c3c', type: 'dashed' }
+                }
+            }
+        ]
+    };
+}
+
+function getDeviceStatusOption() {
+    return {
+        tooltip: {
+            trigger: 'item',
+            backgroundColor: 'rgba(26, 31, 46, 0.9)',
+            borderColor: '#2a3f5f',
+            textStyle: { color: '#ffffff' }
+        },
+        legend: {
+            orient: 'vertical',
+            right: 10,
+            top: 'center',
+            textStyle: { color: '#8b9dc3' }
+        },
+        series: [{
+            name: '设备状态',
+            type: 'pie',
+            radius: ['40%', '70%'],
+            center: ['40%', '50%'],
+            avoidLabelOverlap: false,
+            itemStyle: {
+                borderRadius: 10,
+                borderColor: '#0a0e17',
+                borderWidth: 2
+            },
+            label: {
+                show: true,
+                color: '#ffffff',
+                formatter: '{b}: {c} ({d}%)'
+            },
+            emphasis: {
+                label: {
+                    show: true,
+                    fontSize: 16,
+                    fontWeight: 'bold'
+                }
+            },
+            data: [
+                { value: 0, name: '运行中', itemStyle: { color: '#2ecc71' } },
+                { value: 0, name: '停机', itemStyle: { color: '#95a5a6' } },
+                { value: 0, name: '异常', itemStyle: { color: '#e74c3c' } },
+                { value: 0, name: '待机', itemStyle: { color: '#f39c12' } }
+            ]
+        }]
+    };
+}
+
+// ========== 数据更新函数 ==========
+function updateRealtimeData(data) {
+    if (!data || !data.stats) return;
+
+    const stats = data.stats;
+    
+    // 更新KPI
+    if (stats.avg_oee) {
+        document.getElementById('avg-oee').textContent = stats.avg_oee.toFixed(1) + '%';
+    }
+    
+    if (stats.running_devices !== undefined && stats.total_devices) {
+        document.getElementById('running-devices').textContent = 
+            `${stats.running_devices}/${stats.total_devices}`;
+        
+        const onlineRate = ((stats.running_devices / stats.total_devices) * 100).toFixed(1);
+        document.getElementById('online-rate').textContent = onlineRate + '%';
+    }
+}
+
+function updateYieldTrend(data) {
+    console.log('updateYieldTrend 被调用, 数据:', data);
+    if (!data || !data.trend || data.trend.length === 0) {
+        console.warn('良率趋势数据为空');
+        return;
+    }
+
+    const dates = data.trend.map(item => {
+        if (!item.date) return '未知';
+        return item.date.substring(5); // 只显示月-日
+    });
+    const yields = data.trend.map(item => item.avg_yield || 0);
+
+    console.log('更新良率趋势:', { dates, yields });
+    console.log('yieldTrendChart对象:', yieldTrendChart);
+
+    if (!yieldTrendChart) {
+        console.error('yieldTrendChart未初始化!');
+        return;
+    }
+
+    yieldTrendChart.setOption({
+        xAxis: { data: dates },
+        series: [{ data: yields }]
+    });
+    console.log('良率趋势图表已更新');
+}
+
+function updateOEETrend(data) {
+    if (!data || !data.trend || data.trend.length === 0) {
+        console.warn('OEE趋势数据为空');
+        return;
+    }
+
+    const dates = data.trend.map(item => {
+        if (!item.date) return '未知';
+        return item.date.substring(5);
+    });
+    const oees = data.trend.map(item => item.avg_oee || 0);
+
+    console.log('更新OEE趋势:', { dates, oees });
+
+    oeeTrendChart.setOption({
+        xAxis: { data: dates },
+        series: [{ data: oees }]
+    });
+}
+
+function updateDefectPareto(data) {
+    if (!data || !data.pareto) return;
+
+    const names = data.pareto.map(item => item.defect_name);
+    const counts = data.pareto.map(item => item.count);
+    const cumulativeRatios = data.pareto.map(item => item.cumulative_ratio);
+
+    defectParetoChart.setOption({
+        xAxis: { data: names },
+        series: [
+            { data: counts },
+            { data: cumulativeRatios }
+        ]
+    });
+
+    // 更新不良总数
+    document.getElementById('total-defects').textContent = data.total_defects;
+}
+
+function updateDeviceStatus(data) {
+    if (!data || !data.results) return;
+
+    // 统计设备状态
+    const statusCount = {
+        running: 0,
+        stopped: 0,
+        error: 0,
+        idle: 0
+    };
+
+    data.results.forEach(device => {
+        if (statusCount[device.status] !== undefined) {
+            statusCount[device.status]++;
+        }
+    });
+
+    // 更新饼图
+    deviceStatusChart.setOption({
+        series: [{
+            data: [
+                { value: statusCount.running, name: '运行中' },
+                { value: statusCount.stopped, name: '停机' },
+                { value: statusCount.error, name: '异常' },
+                { value: statusCount.idle, name: '待机' }
+            ]
+        }]
+    });
+
+    // 更新设备卡片
+    updateDeviceCards(data.results);
+}
+
+function updateDeviceCards(devices) {
+    const container = document.getElementById('device-cards');
+    container.innerHTML = '';
+
+    devices.slice(0, 12).forEach(device => {
+        const card = document.createElement('div');
+        card.className = `device-card ${device.status}`;
+        
+        const statusText = {
+            running: '运行中',
+            stopped: '停机',
+            error: '异常',
+            idle: '待机'
+        };
+
+        card.innerHTML = `
+            <div class="device-code">${device.device_code}</div>
+            <span class="status-badge ${device.status}">${statusText[device.status]}</span>
+            <div class="device-info">
+                <span class="device-oee">OEE: ${device.oee_avg ? device.oee_avg.toFixed(1) + '%' : '--'}</span>
+                <span class="device-yield">良率: ${device.yield_avg ? device.yield_avg.toFixed(1) + '%' : '--'}</span>
+            </div>
+        `;
+
+        container.appendChild(card);
+    });
+}
+
+function showAlert(alertData) {
+    console.warn('收到告警:', alertData);
+    
+    // 显示浏览器通知
+    if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(`MES告警 [${alertData.level}]`, {
+            body: alertData.message,
+            icon: '/static/images/alert.png'
+        });
+    }
+}
+
+// ========== 从API加载历史数据 ==========
+async function loadHistoricalData() {
+    console.log('开始加载历史数据...');
+    try {
+        // 加载良率趋势
+        console.log('请求良率趋势API...');
+        const yieldResponse = await fetch('/api/yield/trend?start_date=' + getLast7Days());
+        console.log('良率趋势响应状态:', yieldResponse.status);
+        const yieldData = await yieldResponse.json();
+        console.log('良率趋势数据:', yieldData);
+        if (yieldData.code === 200) {
+            console.log('更新良率趋势图表...');
+            updateYieldTrend(yieldData.data);
+        } else {
+            console.error('良率趋势API返回错误:', yieldData.msg);
+        }
+
+        // 加载OEE趋势
+        console.log('请求OEE趋势API...');
+        const oeeResponse = await fetch('/api/oee/trend?device_id=1&start_date=' + getLast7Days());
+        console.log('OEE趋势响应状态:', oeeResponse.status);
+        const oeeData = await oeeResponse.json();
+        console.log('OEE趋势数据:', oeeData);
+        if (oeeData.code === 200) {
+            console.log('更新OEE趋势图表...');
+            updateOEETrend(oeeData.data);
+        } else {
+            console.error('OEE趋势API返回错误:', oeeData.msg);
+        }
+
+        // 加载不良Pareto
+        console.log('请求不良Pareto API...');
+        const defectResponse = await fetch('/api/defect/pareto?period_type=daily');
+        console.log('不良Pareto响应状态:', defectResponse.status);
+        const defectData = await defectResponse.json();
+        console.log('不良Pareto数据:', defectData);
+        if (defectData.code === 200) {
+            console.log('更新不良Pareto图表...');
+            updateDefectPareto(defectData.data);
+        } else {
+            console.error('不良Pareto API返回错误:', defectData.msg);
+        }
+
+        // 加载设备状态
+        console.log('请求设备状态API...');
+        const deviceResponse = await fetch('/api/device/status?page=1&page_size=50');
+        console.log('设备状态响应状态:', deviceResponse.status);
+        const deviceData = await deviceResponse.json();
+        console.log('设备状态数据:', deviceData);
+        if (deviceData.code === 200) {
+            console.log('更新设备状态图表...');
+            updateDeviceStatus(deviceData.data);
+        } else {
+            console.error('设备状态API返回错误:', deviceData.msg);
+        }
+
+        console.log('历史数据加载完成!');
+    } catch (error) {
+        console.error('加载历史数据失败:', error);
+        console.error('错误详情:', error.message);
+        console.error('错误堆栈:', error.stack);
+    }
+}
+
+function getLast7Days() {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - 7);
+    
+    return start.toISOString().split('T')[0];
+}
+
+// ========== 页面初始化 ==========
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Dashboard页面初始化...');
+    
+    // 初始化图表
+    initCharts();
+    
+    // 加载历史数据
+    loadHistoricalData();
+    
+    // WebSocket连接(可选 - 需要Redis和Daphne服务器)
+    try {
+        if (typeof MESWebSocketClient !== 'undefined') {
+            wsClient = new MESWebSocketClient('ws://' + window.location.host + '/ws/realtime/general/');
+            wsClient.connect();
+            console.log('WebSocket客户端已创建');
+        } else {
+            console.warn('MESWebSocketClient未定义,跳过WebSocket连接');
+        }
+    } catch (error) {
+        console.warn('WebSocket连接失败(这是正常的,如果没有Redis):', error.message);
+    }
+    
+    // 请求浏览器通知权限
+    if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+    }
+    
+    // 每30秒刷新一次历史数据
+    setInterval(loadHistoricalData, 30000);
+});
+
+// 页面卸载时断开WebSocket
+window.addEventListener('beforeunload', function() {
+    if (wsClient) {
+        wsClient.disconnect();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,62 @@
+========================================
+  MES平台 - 快速使用指南
+========================================
+
+📍 访问地址:
+   http://localhost:8001/
+
+👤 管理员账户:
+   用户名: admin
+   密码: admin123
+
+========================================
+  常用命令(在backend目录下执行)
+========================================
+
+🚀 启动服务器:
+   start.bat
+
+💾 备份数据库:
+   backup_db.bat
+
+🔄 恢复数据库:
+   restore_db.bat [备份文件.sql]
+
+🧪 生成测试数据:
+   .venv\Scripts\activate
+   python generate_test_data.py
+
+🔧 创建管理员:
+   .venv\Scripts\activate
+   python manage.py createsuperuser
+
+📊 执行数据库迁移:
+   .venv\Scripts\activate
+   python manage.py migrate
+
+========================================
+  主要功能页面
+========================================
+
+Dashboard总览    http://localhost:8001/
+设备监控        http://localhost:8001/devices/
+SPC分析         http://localhost:8001/quality/spc/
+不良分析        http://localhost:8001/quality/defects/
+实时监控        http://localhost:8001/realtime/
+Admin后台       http://localhost:8001/admin/
+
+========================================
+  前置要求
+========================================
+
+✅ Python 3.11+
+✅ MySQL 8.0+
+✅ 数据库: mes_platform
+
+========================================
+  停止服务器
+========================================
+
+在运行start.bat的窗口按 Ctrl+C
+
+========================================
